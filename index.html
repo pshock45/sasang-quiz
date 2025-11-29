@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>사상체질 식이요법 마스터 퀴즈</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f0fdf4; /* Light Green bg */
+        }
+
+        .card {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .option-btn {
+            transition: all 0.2s;
+        }
+
+        .option-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .option-btn:active {
+            transform: translateY(0);
+        }
+
+        .correct-anim {
+            animation: pulse-green 0.5s ease-in-out;
+        }
+
+        .wrong-anim {
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes pulse-green {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 text-slate-800">
+
+    <div id="app" class="w-full max-w-2xl">
+        <!-- Start Screen -->
+        <div id="start-screen" class="card p-8 text-center">
+            <div class="mb-6 text-green-600">
+                <i class="fas fa-seedling text-6xl"></i>
+            </div>
+            <h1 class="text-3xl font-bold mb-4 text-slate-800">사상체질 식이요법 마스터</h1>
+            <p class="text-slate-600 mb-8 text-lg">
+                한의사가 추천하는 체질별 식이요법,<br>
+                얼마나 알고 계신가요?
+            </p>
+            <div class="space-y-4 mb-8 text-left bg-green-50 p-6 rounded-lg text-sm text-slate-700">
+                <p><i class="fas fa-check-circle text-green-500 mr-2"></i> 총 50문항의 퀴즈가 준비되어 있습니다.</p>
+                <p><i class="fas fa-check-circle text-green-500 mr-2"></i> 틀린 문제는 나중에 다시 풀어볼 수 있습니다.</p>
+                <p><i class="fas fa-check-circle text-green-500 mr-2"></i> 점수에 따라 전문가 등급이 부여됩니다.</p>
+            </div>
+            <button onclick="startQuiz()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-8 rounded-xl text-xl shadow-lg transition-colors">
+                퀴즈 시작하기
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden">
+            <div class="card p-6 min-h-[500px] flex flex-col relative">
+                <!-- Progress Header -->
+                <div class="flex justify-between items-center mb-6">
+                    <div class="text-sm font-semibold text-green-600">
+                        문제 <span id="current-question-num">1</span> / <span id="total-question-num">50</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-slate-400">SCORE</span>
+                        <span id="current-score" class="text-lg font-bold text-slate-800">0</span>
+                    </div>
+                </div>
+                
+                <!-- Progress Bar -->
+                <div class="w-full bg-slate-100 rounded-full h-2.5 mb-8">
+                    <div id="progress-bar" class="bg-green-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+
+                <!-- Question -->
+                <div class="flex-grow">
+                    <h2 id="question-text" class="text-2xl font-bold mb-8 leading-relaxed text-slate-800">
+                        <!-- Question goes here -->
+                    </h2>
+
+                    <!-- Options -->
+                    <div id="options-container" class="space-y-3">
+                        <!-- Options go here -->
+                    </div>
+                </div>
+
+                <!-- Feedback Area (Hidden by default) -->
+                <div id="feedback-area" class="hidden mt-6 p-4 rounded-lg bg-slate-50 border border-slate-200">
+                    <p id="feedback-text" class="font-medium text-slate-700"></p>
+                    <button onclick="nextQuestion()" class="mt-3 w-full bg-slate-800 text-white py-3 rounded-lg font-semibold hover:bg-slate-900 transition-colors">
+                        다음 문제 <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden text-center card p-8">
+            <div id="badge-icon" class="mb-6 text-6xl text-yellow-500">
+                <i class="fas fa-trophy"></i>
+            </div>
+            
+            <h2 class="text-2xl font-bold text-slate-400 mb-2">최종 결과</h2>
+            <h1 id="final-score-display" class="text-5xl font-black text-slate-800 mb-4">95점</h1>
+            
+            <div class="bg-slate-50 p-6 rounded-xl mb-8">
+                <p class="text-sm text-slate-500 mb-2">당신의 등급</p>
+                <h3 id="rank-title" class="text-3xl font-bold text-green-600 mb-2">사상체질 마스터</h3>
+                <p id="rank-desc" class="text-slate-600">와우! 한의사 수준의 지식을 가지고 계시네요!</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div class="bg-green-50 p-4 rounded-lg">
+                    <p class="text-xs text-green-600 font-bold uppercase">정답</p>
+                    <p id="correct-count" class="text-2xl font-bold text-green-700">45</p>
+                </div>
+                <div class="bg-red-50 p-4 rounded-lg">
+                    <p class="text-xs text-red-600 font-bold uppercase">오답</p>
+                    <p id="wrong-count" class="text-2xl font-bold text-red-700">5</p>
+                </div>
+            </div>
+
+            <div id="retry-section" class="space-y-3">
+                <button id="retry-wrong-btn" onclick="retryWrongAnswers()" class="hidden w-full bg-red-500 hover:bg-red-600 text-white font-bold py-4 px-8 rounded-xl shadow-md transition-colors flex items-center justify-center gap-2">
+                    <i class="fas fa-eraser"></i> 오답노트 (틀린 문제만 다시 풀기)
+                </button>
+                <button onclick="restartFullQuiz()" class="w-full bg-white border-2 border-slate-200 hover:bg-slate-50 text-slate-700 font-bold py-4 px-8 rounded-xl transition-colors">
+                    처음부터 다시 도전
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Data Source ---
+        const questionData = [
+            // 태양인 - 주식/기본
+            { q: "태양인에게 가장 적합한 밥 종류는?", a: ["멥쌀현미, 녹두", "찹쌀, 흑미", "보리, 팥", "통밀, 수수"], correct: 0 },
+            { q: "태양인의 대표적인 단백질 공급원이 아닌 것은?", a: ["소고기", "문어", "낙지", "전복"], correct: 0 },
+            { q: "다음 중 태양인에게 유익한 과일은?", a: ["키위", "사과", "블루베리", "딸기"], correct: 0 },
+            { q: "태양인의 건강을 위해 추천되는 식물성 오일은?", a: ["포도씨유", "참기름", "들기름", "아보카도유"], correct: 0 },
+            
+            // 태음인 - 주식/기본
+            { q: "태음인에게 가장 잘 맞는 주식(곡물)은?", a: ["통밀, 율무", "멥쌀, 녹두", "보리, 차조", "찹쌀, 옥수수"], correct: 0 },
+            { q: "태음인에게 좋은 단백질 식품은?", a: ["소고기", "돼지고기", "닭고기", "광어"], correct: 0 },
+            { q: "태음인에게 추천하는 해조류는?", a: ["미역, 다시마", "김", "스피루리나", "해조류 섭취 자제"], correct: 0 },
+            { q: "다음 중 태음인에게 좋은 과일/견과류는?", a: ["호두, 밤, 배", "포도, 머루", "참외, 딸기", "자몽, 귤"], correct: 0 },
+
+            // 소양인 - 주식/기본
+            { q: "소양인에게 추천하는 밥 종류는?", a: ["보리, 팥", "찹쌀, 기장", "현미, 율무", "통밀, 수수"], correct: 0 },
+            { q: "소양인에게 가장 좋은 육류 단백질은?", a: ["돼지고기", "소고기", "닭고기", "양고기"], correct: 0 },
+            { q: "소양인이 피해야 하거나 주의해야 할 음식은?", a: ["인삼, 닭고기", "돼지고기", "오이", "보리차"], correct: 0 },
+            { q: "소양인에게 적합한 식물성 오일은?", a: ["참기름, 올리브유", "들기름", "포도씨유", "코코넛유"], correct: 0 },
+
+            // 소음인 - 주식/기본
+            { q: "소음인의 위장 기능을 돕는 주식은?", a: ["찹쌀, 옥수수", "보리, 팥", "메밀, 녹두", "통밀, 귀리"], correct: 0 },
+            { q: "소음인에게 가장 좋은 보양식 단백질은?", a: ["닭고기, 삼계탕", "돼지고기 수육", "소고기 국밥", "회 (생선)"], correct: 0 },
+            { q: "소음인에게 추천하는 과일은?", a: ["사과, 귤", "참외, 딸기", "키위, 바나나", "배, 수박"], correct: 0 },
+            { q: "소음인에게 좋은 식물성 오일은?", a: ["아보카도유, 옥수수씨유", "올리브유", "포도씨유", "현미씨유"], correct: 0 },
+
+            // 기능성 - 간 기능/해독
+            { q: "태양인의 간 열을 해소하고 염증을 완화하는 약재는?", a: ["산장(꽈리)", "오미자", "인진쑥", "엉겅퀴"], correct: 0 },
+            { q: "태음인의 간세포를 보호하고 해독을 돕는 대표적인 약재는?", a: ["오미자", "구기자", "인삼", "모과"], correct: 0 },
+            { q: "소양인의 간 기능 개선을 위해 실리마린 성분이 풍부한 이것은?", a: ["대계(엉겅퀴)", "오미자", "인진쑥", "칡"], correct: 0 },
+            { q: "소음인의 담즙 배출을 촉진하고 황달을 완화하는 약재는?", a: ["인진쑥", "산수유", "맥문동", "갈근"], correct: 0 },
+
+            // 기능성 - 염증/당뇨
+            { q: "태양인의 염증 제거에 탁월한 채소 조합은?", a: ["배추, 양파", "무, 당근", "우엉, 가지", "부추, 마늘"], correct: 0 },
+            { q: "태음인의 염증 제거에 좋은 식품은?", a: ["무, 표고버섯", "배추, 케일", "양배추, 브로콜리", "인삼, 대추"], correct: 0 },
+            { q: "소양인의 체내 독소 배출과 염증 제거에 좋은 뿌리채소는?", a: ["우엉", "감자", "당근", "무"], correct: 0 },
+            { q: "소음인의 염증 제거와 기력 회복에 좋은 약재는?", a: ["인삼", "알로에", "녹두", "결명자"], correct: 0 },
+            { q: "태양인의 당뇨(내당능 장애) 개선에 도움을 주는 것은?", a: ["누에, 진주", "오미자", "산수유", "홍삼"], correct: 0 },
+
+            // 기능성 - 점막/위장
+            { q: "태양인의 폐열을 제거하고 진액을 보충하는 국은?", a: ["배추국", "미역국", "소고기무국", "감자국"], correct: 0 },
+            { q: "태음인의 비위를 강화하고 진액을 조절하는 반찬은?", a: ["무말랭이 볶음", "오이소박이", "가지무침", "멸치볶음"], correct: 0 },
+            { q: "소양인의 위장을 강화하고 점막을 보호하는 대표적인 채소는?", a: ["양배추", "고추", "마늘", "양파"], correct: 0 },
+            { q: "소음인의 속을 편안하게 하고 점막을 진정시키는 국은?", a: ["감자국", "육개장", "동태탕", "오이냉국"], correct: 0 },
+
+            // 기호식품 - 차/음료/술
+            { q: "태양인에게 두통 해결을 위해 추천되는 카페인 식품은?", a: ["카카오(다크초콜릿)", "믹스커피", "홍차", "에너지드링크"], correct: 0 },
+            { q: "태음인에게 가장 잘 맞는 커피 종류는?", a: ["블랙커피", "라떼", "카라멜 마끼아또", "믹스커피"], correct: 0 },
+            { q: "소양인에게 추천하는 차(Tea)는?", a: ["구기자차, 산수유차", "생강차, 대추차", "율무차, 칡차", "모과차, 솔잎차"], correct: 0 },
+            { q: "소음인에게 몸을 따뜻하게 하기 위해 추천하는 차는?", a: ["생강차, 계피차", "녹차, 보리차", "결명자차", "아이스 아메리카노"], correct: 0 },
+            { q: "태양인에게 어울리는 술과 안주는?", a: ["와인 + 문어", "소주 + 삼겹살", "맥주 + 치킨", "막걸리 + 파전"], correct: 0 },
+            { q: "소양인에게 추천하는 술 종류는?", a: ["맥주, 싱글몰트 위스키", "고량주", "인삼주", "막걸리"], correct: 0 },
+
+            // 보약/기타
+            { q: "태양인의 보약(회복약)으로 적절한 것은?", a: ["동충하초, 가시오가피", "녹용, 공진단", "숙지황, 산수유", "인삼, 황기"], correct: 0 },
+            { q: "태음인의 대표적인 보약 재료는?", a: ["녹용, 공진단", "동충하초", "홍삼", "구기자"], correct: 0 },
+            { q: "소양인의 부족한 음기를 보충하는 보약재는?", a: ["숙지황, 산수유", "인삼, 부자", "녹용", "오가피"], correct: 0 },
+            { q: "소음인의 유황 섭취를 돕는 식재료는?", a: ["대파", "양파", "부추", "마늘"], correct: 0 },
+            { q: "태양인의 유황 섭취를 돕는 식재료는?", a: ["양파", "마늘", "부추", "대파"], correct: 0 },
+
+            // 심화/응용
+            { q: "다음 중 '메밀'이 가장 잘 맞는 체질은?", a: ["태양인", "소음인", "태음인", "소양인"], correct: 0 },
+            { q: "다음 중 '닭고기'를 피해야 하는 체질은?", a: ["소양인", "소음인", "태음인", "모두"], correct: 0 },
+            { q: "다음 중 '고구마'가 주식으로 적합한 체질은?", a: ["태음인", "소양인", "태양인", "소음인"], correct: 0 },
+            { q: "소양인이 피해야 할 향신료나 채소는?", a: ["고추, 마늘, 파 (매운 성질)", "오이", "상추", "미나리"], correct: 0 },
+            { q: "태음인이 피해야 할 과일은?", a: ["포도 (태양인 과일)", "배", "수박", "매실"], correct: 0 }, // 문맥상 유추
+            { q: "소음인이 피해야 할 차가운 성질의 과일은?", a: ["참외, 수박", "사과", "귤", "오렌지"], correct: 0 },
+            { q: "소양인의 위산 분비를 돕는 허브는?", a: ["용담초", "진피", "오미자", "모과"], correct: 0 },
+            { q: "태음인의 위산 분비를 돕는 약재는?", a: ["오미자, 민들레", "산수유", "생강", "모과"], correct: 0 },
+            { q: "다음 중 '연어'가 가장 유익한 체질은?", a: ["소음인", "태음인", "소양인", "태양인"], correct: 0 },
+            { q: "체질별 오메가3 섭취원으로 '들기름'을 추천하는 체질은?", a: ["태음인", "태양인", "소양인", "소음인"], correct: 0 }
+        ];
+
+        // Ensure we have 50 questions. If less, duplicate some randomly to fill (Fallback)
+        while (questionData.length < 50) {
+            const randomQ = questionData[Math.floor(Math.random() * questionData.length)];
+            // Deep copy to avoid reference issues, but modify slightly to allow uniqueness if we were generating IDs
+            questionData.push({...randomQ}); 
+        }
+        // Limit to exactly 50 if over
+        if (questionData.length > 50) {
+            questionData.length = 50;
+        }
+
+        // --- App State ---
+        let currentQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let wrongAnswers = []; // Stores indices of wrong questions
+        let isRetryMode = false;
+
+        // --- Elements ---
+        const app = document.getElementById('app');
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const currentScoreEl = document.getElementById('current-score');
+        const progressBar = document.getElementById('progress-bar');
+        const currentQNumEl = document.getElementById('current-question-num');
+        const totalQNumEl = document.getElementById('total-question-num');
+        
+        const feedbackArea = document.getElementById('feedback-area');
+        const feedbackText = document.getElementById('feedback-text');
+
+        // --- Logic ---
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function startQuiz() {
+            // Init Full Quiz
+            isRetryMode = false;
+            
+            // 데이터 원본을 복사하여 사용 (보기 섞기를 위해 Deep Copy)
+            currentQuestions = questionData.map(q => ({
+                q: q.q,
+                a: [...q.a],
+                correct: q.correct
+            }));
+
+            // 1. 문제 순서 섞기
+            shuffleArray(currentQuestions);
+
+            // 2. 각 문제의 보기 순서 섞기 및 정답 인덱스 업데이트
+            currentQuestions.forEach(q => {
+                const correctAnswerText = q.a[q.correct]; // 현재 정답 텍스트 저장
+                shuffleArray(q.a); // 보기 배열 섞기
+                q.correct = q.a.indexOf(correctAnswerText); // 섞인 배열에서 정답의 새로운 위치 찾기
+            });
+            
+            resetState();
+            showScreen('quiz');
+            renderQuestion();
+        }
+
+        function retryWrongAnswers() {
+            // Init Retry Quiz
+            isRetryMode = true;
+            
+            // 틀린 문제들도 다시 섞어서 새로운 느낌으로 풀 수 있게 함 (Deep Copy from wrongAnswers)
+            currentQuestions = wrongAnswers.map(q => ({
+                q: q.q,
+                a: [...q.a],
+                correct: q.correct
+            }));
+            
+            // 1. 문제 순서 섞기
+            shuffleArray(currentQuestions);
+
+            // 2. 각 문제의 보기 순서 섞기 (오답노트에서도 보기 순서 변경)
+            currentQuestions.forEach(q => {
+                const correctAnswerText = q.a[q.correct];
+                shuffleArray(q.a);
+                q.correct = q.a.indexOf(correctAnswerText);
+            });
+            
+            resetState();
+            showScreen('quiz');
+            renderQuestion();
+        }
+
+        function restartFullQuiz() {
+            startQuiz();
+        }
+
+        function resetState() {
+            currentQuestionIndex = 0;
+            score = 0;
+            if (!isRetryMode) wrongAnswers = [];
+            updateScoreBoard();
+        }
+
+        function showScreen(screenName) {
+            startScreen.classList.add('hidden');
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+
+            if (screenName === 'start') startScreen.classList.remove('hidden');
+            if (screenName === 'quiz') quizScreen.classList.remove('hidden');
+            if (screenName === 'result') resultScreen.classList.remove('hidden');
+        }
+
+        function renderQuestion() {
+            const q = currentQuestions[currentQuestionIndex];
+            
+            // UI Update
+            currentQNumEl.textContent = currentQuestionIndex + 1;
+            totalQNumEl.textContent = currentQuestions.length;
+            const progress = ((currentQuestionIndex) / currentQuestions.length) * 100;
+            progressBar.style.width = `${progress}%`;
+            
+            questionText.textContent = q.q;
+            optionsContainer.innerHTML = '';
+            feedbackArea.classList.add('hidden');
+
+            // Options
+            q.a.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn w-full text-left p-4 rounded-xl border-2 border-slate-200 hover:border-green-500 hover:bg-green-50 text-slate-700 font-medium mb-2 relative overflow-hidden";
+                btn.innerHTML = `<span class="inline-block w-8 h-8 rounded-full bg-slate-100 text-slate-500 text-center leading-8 mr-3 text-sm font-bold">${String.fromCharCode(65+idx)}</span> ${optText}`;
+                btn.onclick = () => checkAnswer(idx, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIndex, selectedBtn) {
+            // Disable all buttons
+            const buttons = optionsContainer.querySelectorAll('button');
+            buttons.forEach(b => b.disabled = true);
+
+            const q = currentQuestions[currentQuestionIndex];
+            const isCorrect = selectedIndex === q.correct;
+
+            if (isCorrect) {
+                selectedBtn.classList.remove('border-slate-200', 'hover:border-green-500', 'hover:bg-green-50');
+                selectedBtn.classList.add('bg-green-100', 'border-green-600', 'text-green-800', 'correct-anim');
+                selectedBtn.innerHTML += `<i class="fas fa-check absolute right-5 top-1/2 transform -translate-y-1/2 text-green-600 text-xl"></i>`;
+                score += 100 / currentQuestions.length; // Normalized score to 100
+                feedbackText.innerHTML = `<span class="text-green-600 font-bold">정답입니다!</span>`;
+            } else {
+                selectedBtn.classList.remove('border-slate-200', 'hover:border-green-500', 'hover:bg-green-50');
+                selectedBtn.classList.add('bg-red-100', 'border-red-500', 'text-red-800', 'wrong-anim');
+                selectedBtn.innerHTML += `<i class="fas fa-times absolute right-5 top-1/2 transform -translate-y-1/2 text-red-500 text-xl"></i>`;
+                
+                // Highlight correct answer
+                const correctBtn = buttons[q.correct];
+                correctBtn.classList.add('bg-green-100', 'border-green-600', 'text-green-800');
+                correctBtn.innerHTML += `<i class="fas fa-check absolute right-5 top-1/2 transform -translate-y-1/2 text-green-600 text-xl"></i>`;
+
+                feedbackText.innerHTML = `<span class="text-red-500 font-bold">오답입니다.</span> 정답은 <b>${q.a[q.correct]}</b> 입니다.`;
+                
+                // Add to wrong answers list if not already there (for unique tracking logic, though simplified here)
+                // If in retry mode, we don't re-add it, or maybe we do if they fail again? 
+                // Let's keep it simple: In normal mode, collect wrongs. In retry mode, keep failing until correct? 
+                // Requirement: "틀린 문항들은 오답노트 형태로 다시 풀수 있도록"
+                // Usually means collect wrongs from Main Quiz.
+                if (!isRetryMode) {
+                    wrongAnswers.push(q);
+                }
+            }
+
+            updateScoreBoard();
+            feedbackArea.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < currentQuestions.length) {
+                renderQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function updateScoreBoard() {
+            // Just raw count or normalized? Let's show raw count for now or integer score
+            currentScoreEl.textContent = Math.round(score);
+        }
+
+        function showResults() {
+            showScreen('result');
+            
+            const finalScore = Math.round(score);
+            const totalQ = currentQuestions.length;
+            const correctCount = Math.round((finalScore / 100) * totalQ); // Reverse calc roughly
+            // Better: track correct count directly
+            // But score is fine.
+            
+            document.getElementById('final-score-display').textContent = `${finalScore}점`;
+            
+            // Rank Logic
+            let title = "";
+            let desc = "";
+            let iconClass = "fa-trophy";
+            let colorClass = "text-yellow-500";
+
+            if (finalScore >= 90) {
+                title = "사상체질 신(神)";
+                desc = "완벽합니다! 이제 환자를 가르치셔도 되겠어요!";
+                iconClass = "fa-crown";
+                colorClass = "text-yellow-500";
+            } else if (finalScore >= 80) {
+                title = "체질 전문가";
+                desc = "대단해요! 사상체질의 핵심을 꿰뚫고 계시네요.";
+                iconClass = "fa-medal";
+                colorClass = "text-slate-400";
+            } else if (finalScore >= 60) {
+                title = "건강 전도사";
+                desc = "잘 아시네요! 조금만 더 공부하면 완벽해질 거예요.";
+                iconClass = "fa-award";
+                colorClass = "text-amber-700";
+            } else {
+                title = "체질 입문자";
+                desc = "시작이 반입니다! 오답노트로 다시 공부해보세요.";
+                iconClass = "fa-book-medical";
+                colorClass = "text-green-600";
+            }
+
+            const badgeIcon = document.getElementById('badge-icon');
+            badgeIcon.innerHTML = `<i class="fas ${iconClass}"></i>`;
+            badgeIcon.className = `mb-6 text-6xl ${colorClass}`;
+            
+            document.getElementById('rank-title').textContent = title;
+            document.getElementById('rank-desc').textContent = desc;
+
+            // Correct/Wrong counts calculation (approximate if using percentage score, better to track exactly)
+            // Let's recalculate accurately based on wrongAnswers array for Normal mode
+            let wrongCountVal = 0;
+            let correctCountVal = 0;
+
+            if (!isRetryMode) {
+                wrongCountVal = wrongAnswers.length;
+                correctCountVal = 50 - wrongCountVal;
+            } else {
+                // In retry mode, we just finished the wrong ones.
+                // Score shows how well they did on the retry.
+                // Simplified display for retry mode
+                correctCountVal = Math.round((finalScore / 100) * currentQuestions.length);
+                wrongCountVal = currentQuestions.length - correctCountVal;
+            }
+
+            document.getElementById('correct-count').textContent = correctCountVal;
+            document.getElementById('wrong-count').textContent = wrongCountVal;
+
+            // Show/Hide Retry Button
+            const retryBtn = document.getElementById('retry-wrong-btn');
+            if (!isRetryMode && wrongAnswers.length > 0) {
+                retryBtn.classList.remove('hidden');
+                retryBtn.innerHTML = `<i class="fas fa-eraser"></i> 오답노트 (${wrongAnswers.length}문제 다시 풀기)`;
+            } else {
+                retryBtn.classList.add('hidden');
+            }
+        }
+
+    </script>
+</body>
+</html>
